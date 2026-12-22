@@ -43,7 +43,7 @@ python $TOOL build-glossary --work "D:\Projects\morrowind-mod-translator\work\<M
 python $TOOL slice-all --work "D:\Projects\morrowind-mod-translator\work\<ModName>"
 ```
 - Translate `scripts.txt`, `books_*.json` and `dial_*.txt`. For dialogues also write a short `PLOT_SUMMARY.md` so the story context is not lost.
-- Do NOT spawn subagents unless the user explicitly asks. For every chunk use only:
+- Small/medium mods (`<= ~1,000` entries): translate chunks directly in one session. Large mods (`> ~1,000` entries): use isolated contexts/subagents (verify `out/<chunk>.json` exists on disk after each!) to keep `Cache read` down. Keep player gender neutral on the **first pass**. For every chunk use only:
   1. `chunks/<name>_glossary.md` (micro-glossary, not the full glossary);
   2. `PLOT_SUMMARY.md` for dialogues;
   3. `chunks/<name>.txt` (or `.json` for books; if a book has `1c_ref`, also read `chunks/<name>_1c_refs.json` and reuse the 1C text, adapting only tags);
