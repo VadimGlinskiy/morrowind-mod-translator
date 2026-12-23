@@ -67,11 +67,9 @@ BOOK_TEXT_FIELDS = {
     ('BOOK', 'TEXT'),
 }
 
-QUEST_TEXT_FIELDS = {
+QUEST_TEXT_FIELDS = set()
 
-}
-
-SKIP_FIELDS = {('INFO', 'SCTX')}
+SKIP_FIELDS = {('INFO', 'SCTX'), ('INFO', 'BNAM'), ('INFO', 'SCVR')}
 BOOK_PROSE_CHAMP = 'TEXT'
 BOOK_TITLE_CHAMP = 'FNAM'
 QUEST_TITLE_CHAMP = 'FULL'
@@ -539,7 +537,7 @@ def cmd_prepare(args):
                 })
             continue
 
-        if s != '0' or g == 'TES4' or (g, c) in SKIP_FIELDS:
+        if s != '0' or g in ('TES4', 'TES3') or (g, c) in SKIP_FIELDS:
             continue
 
         hit = bdd_exact.get((g, c, ed, on))
@@ -1026,7 +1024,7 @@ def run_audit(work_dir: Path):
         o = e.findtext('ORIGINAL') or ''
         t = merged.get(i, e.findtext('TRADUIT') or '')
 
-        if s == '-1' or g == 'TES4' or (g, c) in SKIP_FIELDS:
+        if s == '-1' or g in ('TES4', 'TES3') or (g, c) in SKIP_FIELDS:
             continue
 
         if s == '80' and i not in merged:
