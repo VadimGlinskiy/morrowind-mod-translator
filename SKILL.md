@@ -28,6 +28,7 @@ python $TOOL prepare "<path_to_mod.xml>" --work "D:\Projects\morrowind-mod-trans
 ```
 - `prepare` auto-matches the 1C BDD and `data\tm.sqlite` (if present), deduplicates books and identical INFO lines, and emits compact chunks.
 - If XML is truncated or malformed, stop and ask the user to re-export from ESP-ESM Translator.
+- **Resuming:** progress persists in `work\<ModName>\out\*.json`. If `prepare` marks chunks `[DONE]`, skip them and translate only `[TODO]` chunks.
 - Check `work\<ModName>\status_issues.json` (all `STATUS=80` fuzzy lines plus broken `STATUS=98/99`). Save reviewed fixes to `work\<ModName>\out\status_fixes.json`. Never auto-promote `98` to `99`.
 
 ### Step B - Translate Entities First, Lock Glossary
