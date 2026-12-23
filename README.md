@@ -1,26 +1,16 @@
 # Morrowind Mod Translator
 
-Скрипт `eet_tool.py` и скилл для нейросетей `SKILL.md`, чтобы переводить моды на TES III: Morrowind на русский по канону 1С/Акеллы. Работает с XML из ESP-ESM Translator (EET4). Нужен только Python 3.10+, ничего доустанавливать не надо.
+Скрипт (`eet_tool.py`) и скилл для нейросетей (`SKILL.md`), чтобы переводить моды на TES III: Morrowind на русский (по канону 1С/Акеллы). Работает с XML из ESP-ESM Translator (EET4). Нужен только Python 3.10+, ничего доустанавливать не надо.
 
-Репозиторий только для Morrowind. Для других игр серии есть отдельные репозитории.
+## Зачем это вообще
 
-## Зачем это
+Если просто кинуть нейросети XML мода и сказать «переведи», она кучу токенов и времени сжигает зря:
+- каждый раз перечитывает базу 1С на мегабайты;
+- тащит весь глоссарий в каждом запросе;
+- переводит одинаковые книги и реплики по два раза;
+- ставит `—`, `–`, `…`, которых нет в шрифтах 1С Morrowind.
 
-Если отдать нейросети весь XML мода и сказать «переведи», она:
-- заново читает базу перевода на мегабайты;
-- тащит в каждый запрос весь глоссарий;
-- переводит одинаковые книги и реплики дважды;
-- ставит символы, которых нет в шрифтах игры.
-
-`eet_tool.py` забирает рутину себе. Нейросеть только переводит.
-
-## Что уже лежит в репозитории
-
-- `eet_tool.py` - весь инструмент, только стандартная библиотека Python.
-- `SKILL.md` - правила перевода и порядок работы для агента.
-- `data/BDD_Morrowind_EN-RU.xml.gz` - база 1С по Morrowind, 47 769 записей, 6,1 МБ.
-
-`data/bdd.sqlite` в репозиторий не кладется: он собирается из BDD при первом запуске и весит около 62 МБ. `data/tm.sqlite` тоже не коммитится.
+`eet_tool.py` берет эту рутину на себя. Нейросеть занимается только самим переводом.
 
 ## Как работает
 
@@ -32,62 +22,72 @@
 6. **Проверка на ошибки.** Перед записью скрипт сам проверяет весь перевод: нет ли пропусков, не потерялись ли теги и плейсхолдеры, нет ли запрещённых символов шрифта, не пролезло ли «вы» вместо «ты» и не перепутан ли пол игрока.
 7. **Безопасная сборка обратно.** Если ошибок нет, скрипт аккуратно подставляет все переводы по номерам во временный файл, перепроверяет целостность XML и только потом заменяет `.xml` (не трогая служебные поля, BOM и CRLF). Всем новым строчкам ставится статус `50` («На проверке», не зелёный `99`) — загружаешь `.xml` обратно в ESP-ESM Translator, пробегаешься глазами и собираешь готовый мод.
 
-## Символы и орфография
-
-Проверено по `bdd.sqlite`, а не на глаз:
-
-- есть в базе и разрешены: `ё`, `Ё`, `«`/`»`, фигурные кавычки;
-- нет в базе и запрещены: `—`, `–`, `…`.
-
-Для Morrowind это означает обычный `cp1251`-текст: прямые кавычки `"`, дефис `-`, три точки `...`. Если термин уже взят из BDD с типографской кавычкой, сохраняй написание термина.
-
 ## Как пользоваться
 
+### 1. Скачать
+
 ```powershell
-cd D:\Projects\morrowind-mod-translator
-
-# 1. Найти канонный термин
-python eet_tool.py lookup "Nerevarine" "Vivec's Kiss"
-
-# 2. Подготовить мод
-python eet_tool.py prepare "D:\Projects\ESP\MyMorrowindMod.xml" --work "work\MyMorrowindMod"
-
-# 3. После перевода сущностей - глоссарий и короткие глоссарии
-python eet_tool.py build-glossary --work "work\MyMorrowindMod"
-python eet_tool.py slice-all --work "work\MyMorrowindMod"
-
-# 4. Проверить и записать
-python eet_tool.py apply "D:\Projects\ESP\MyMorrowindMod.xml" --work "work\MyMorrowindMod"
+git clone https://github.com/VadimGlinskiy/morrowind-mod-translator.git D:\Projects\morrowind-mod-translator
 ```
 
-Подключить скилл: скопируй `SKILL.md` в `C:\Users\<имя>\.agents\skills\morrowind-mod-translate\SKILL.md` и поправь путь к `eet_tool.py`, если репозиторий лежит не в `D:\Projects\morrowind-mod-translator`.
+База 1С (`data/BDD_Morrowind_EN-RU.xml.gz`, 47 769 записей, 6,1 МБ) уже лежит в репозитории и сама проиндексируется в `data/bdd.sqlite` при первом запуске. Если нужно пересобрать индекс из другой базы (`.xml`, `.xml.gz` или бинарного `.eet` из EET4), укажи путь к ней:
 
-Потом залей готовый `.xml` обратно в ESP-ESM Translator. Строки будут со статусом `50`, их можно проверить глазами и собрать `.esp`.
+```powershell
+python D:\Projects\morrowind-mod-translator\eet_tool.py index-bdd --bdd "ПУТЬ_К_BDD.eet" --dump-xml "data\BDD_Morrowind_EN-RU.xml.gz"
+```
+
+### 2. Подключить скилл
+
+Скопируй [SKILL.md](SKILL.md) в папку скиллов твоего агента (OpenCode, Claude Code, Antigravity и т. п.):
+
+```text
+C:\Users\ТВОЕ_ИМЯ\.agents\skills\morrowind-mod-translate\SKILL.md
+```
+
+Если репа лежит не в `D:\Projects\morrowind-mod-translator`, поменяй путь внутри `SKILL.md`.
+
+### 3. Перевести мод
+
+Выгрузи `.esp` из ESP-ESM Translator в `.xml` и напиши агенту:
+
+```text
+Переведи мод для Morrowind по скиллу morrowind-mod-translate:
+Файл: D:\Projects\ESP\MyMod.xml
+Описание мода: [описание с Nexus или путь к README]
+```
+
+Потом залей готовый `.xml` обратно в ESP-ESM Translator. Переведенные строки будут висеть со статусом `50` («На проверке») — можно спокойно пробежаться глазами и собрать `.esp`.
 
 ## Команды вручную
 
 ```powershell
+# Найти термин в базе 1С/Акеллы
 python eet_tool.py lookup "Nerevarine" "Vivec's Kiss" "36 Lessons of Vivec, Sermon 19"
+
+# Проверить XML, подставить ваниль 1С, убрать дубли и порезать на куски
 python eet_tool.py prepare "D:\Projects\ESP\MyMod.xml" --work "work\MyMod"
+
+# Собрать общий глоссарий мода (после перевода out/ent_*.json)
 python eet_tool.py build-glossary --work "work\MyMod"
-python eet_tool.py slice-glossary --work "work\MyMod" --chunk dial_01
+
+# Сделать короткие глоссарии сразу для всех кусков (кроме ent_*)
 python eet_tool.py slice-all --work "work\MyMod"
+
+# Или под один кусок
+python eet_tool.py slice-glossary --work "work\MyMod" --chunk dial_01
+
+# Пополнить общую память переводов из готового мода (prepare подхватит ее сам)
 python eet_tool.py tm-import "D:\Projects\ESP\FinishedMod.xml"
-python eet_tool.py extract-pronouns --work "work\MyMod" --mode vy  # выгрузить старые диалоги с "вы" (или --mode ty) в chunks\pronouns.txt
+
+# Выгрузить из старого перевода только диалоги с "вы" (или "ты") в chunks\pronouns.txt для точечной правки
+python eet_tool.py extract-pronouns --work "work\MyMod" --mode vy
+
+# Проверить перевод (пропуски, cp1251, символы шрифта, теги, STATUS=80, вы/род ГГ)
 python eet_tool.py audit "D:\Projects\ESP\MyMod.xml" --work "work\MyMod"
+
+# Записать перевод обратно в XML (STATUS=50, BOM и CRLF не ломаются)
 python eet_tool.py apply "D:\Projects\ESP\MyMod.xml" --work "work\MyMod"
 ```
-
-## BDD
-
-Пересобрать базу из XML.GZ или напрямую из бинарного EET4:
-
-```powershell
-python eet_tool.py index-bdd --bdd "data\BDD_Morrowind_EN-RU.xml.gz"
-python eet_tool.py index-bdd --bdd "D:\Projects\ESP\BDD\BDD_Morrowind_EN-RU.eet" --dump-xml "data\BDD_Morrowind_EN-RU.xml.gz"
-```
-
-`index-bdd` понимает `.xml`, `.xml.gz` и `.eet` (формат EET4). Для `.eet` можно сразу сохранить нормализованную XML-базу через `--dump-xml`.
 
 ## Тест на реальном моде
 
@@ -103,6 +103,14 @@ A/B-тест в двух отдельных пустых сессиях на **`
 
 - **Экономия `prepare`:** `Auto-1C` — 353 записи, дубли — 2, `STATUS=80/98` — 4. Сумма `23` микро-глоссариев — `99 222` Б против `866 548` Б полного глоссария (**-89%**).
 - **Качество и безопасность:** `3 912` переведенных строк в `STATUS=50`, `0` ошибок `audit` (`missing`, `glyph`, `cp1251`, `space`, `tag`, `unreviewed_80`), вручную исправлено `12` «вы»→«ты» и `19` гендерных форм ГГ; `BOM`, `CRLF`, `0` мутаций служебных полей.
+
+## Правила перевода в скилле
+
+- Ваниль только по канону 1С/Акеллы из `bdd.sqlite` («Нереварин», «Вварденфелл», «Балмора», «Дом Телванни», «даэдра»).
+- Вместо `—`, `–`, `…` пишем `-` и `...` (`ё`, `Ё`, `«»` в шрифтах Morrowind есть, текст проверяется на `cp1251`).
+- HTML-теги книг (`<DIV>`, `<FONT>`, `<BR>`, `<IMG>`) и подстановки (`%PCName`, `%PCRank`, `%PCRace`, `%s`, `%d`) сохраняются 1-в-1.
+- В диалогах к игроку на «ты» («вы» только если людей несколько).
+- Про игрока не пишем в мужском или женском роде — держим нейтрально.
 
 ## Другие игры
 
