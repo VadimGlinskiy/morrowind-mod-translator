@@ -5,11 +5,11 @@ description: "Translate TES III: Morrowind mod XML files (ESP-ESM Translator) fr
 
 # Morrowind Mod Translation (1C/Akella canon + `eet_tool.py`)
 
-Use `D:\Projects\morrowind-mod-translator\eet_tool.py` for ALL mechanical steps: XML validation, BDD matching, deduplication, compact chunking, micro-glossary slicing, QA auditing and byte-preserving XML writing. Spend LLM tokens ONLY on literary translation.
+Use `$REPO\eet_tool.py` for ALL mechanical steps: XML validation, BDD matching, deduplication, compact chunking, micro-glossary slicing, QA auditing and byte-preserving XML writing. Spend LLM tokens ONLY on literary translation.
 
 ## 1. Non-Negotiable Style & Technical Rules
 
-1. **1C/Akella Lore Canon:** verify vanilla names, places, factions, ranks, spells, books and items against `D:\Projects\morrowind-mod-translator\data\bdd.sqlite` via `eet_tool.py lookup <term>`. Real examples: `Nerevarine -> Нереварин`, `Vivec's Kiss -> Поцелуй Вивека`, `36 Lessons of Vivec, Sermon 19 -> 36 Уроков Вивека, Проповедь 19`. Batch queries in one call.
+1. **1C/Akella Lore Canon:** verify vanilla names, places, factions, ranks, spells, books and items against `$REPO\data\bdd.sqlite` via `eet_tool.py lookup <term>`. Real examples: `Nerevarine -> Нереварин`, `Vivec's Kiss -> Поцелуй Вивека`, `36 Lessons of Vivec, Sermon 19 -> 36 Уроков Вивека, Проповедь 19`. Batch queries in one call.
 2. **Glyph Safety (`cp1251`):** the bundled BDD really contains `ё`, `Ё`, `«`, `‘`, `’` (paired glyphs are allowed as a family). It does NOT contain `—`, `–`, `…`; they are forbidden. Prefer plain `"` and `-` when a BDD term does not already use typographic quotes. Zero spaces before `!` or `?`.
 3. **Addressing the Player:** always **«ты»** in `DIAL.NAME` and `INFO.NAME`; use «вы» only for genuine plural. In engine messages (`GMST.STRV`, `MessageBox`) impersonal phrasing is fine.
 4. **Strictly Gender-Neutral Nerevarine:** the player can be any race and sex. Never write masculine or feminine past-tense verbs or short adjectives about the player in `INFO.NAME`, `DIAL.NAME` or journal text. For shared multi-sex NPC lines keep the speaker neutral too.
@@ -19,12 +19,12 @@ Use `D:\Projects\morrowind-mod-translator\eet_tool.py` for ALL mechanical steps:
 ## 2. Standard Pipeline
 
 ```powershell
-$TOOL = "D:\Projects\morrowind-mod-translator\eet_tool.py"
+$TOOL = "$REPO\eet_tool.py"
 ```
 
 ### Step A - Prepare & Validate
 ```powershell
-python $TOOL prepare "<path_to_mod.xml>" --work "D:\Projects\morrowind-mod-translator\work\<ModName>"
+python $TOOL prepare "<path_to_mod.xml>" --work "$REPO\work\<ModName>"
 ```
 - `prepare` auto-matches the 1C BDD and `data\tm.sqlite` (if present), deduplicates books and identical INFO lines, and emits compact chunks.
 - If XML is truncated or malformed, stop and ask the user to re-export from ESP-ESM Translator.
@@ -35,13 +35,13 @@ python $TOOL prepare "<path_to_mod.xml>" --work "D:\Projects\morrowind-mod-trans
 - Translate `chunks/ent_*.txt` -> `out/ent_*.json` as `{ "<idx>": "<Russian>" }`.
 - Then build the locked glossary:
 ```powershell
-python $TOOL build-glossary --work "D:\Projects\morrowind-mod-translator\work\<ModName>"
+python $TOOL build-glossary --work "$REPO\work\<ModName>"
 ```
 
 ### Step C - Translate Scripts, Books and Dialogues
 - Generate tiny per-chunk glossaries in one command:
 ```powershell
-python $TOOL slice-all --work "D:\Projects\morrowind-mod-translator\work\<ModName>"
+python $TOOL slice-all --work "$REPO\work\<ModName>"
 ```
 - Translate `scripts.txt`, `books_*.json` and `dial_*.txt`. For dialogues also write a short `PLOT_SUMMARY.md` so the story context is not lost.
 - Small/medium mods (`<= ~1,000` entries): translate chunks directly in one session. Large mods (`> ~1,000` entries): use isolated contexts/subagents (verify `out/<chunk>.json` exists on disk after each!) to keep `Cache read` down. Keep player gender neutral on the **first pass**. For every chunk use only:
@@ -54,7 +54,7 @@ python $TOOL slice-all --work "D:\Projects\morrowind-mod-translator\work\<ModNam
 
 ### Step D - Audit & Write
 ```powershell
-python $TOOL apply "<path_to_mod.xml>" --work "D:\Projects\morrowind-mod-translator\work\<ModName>"
+python $TOOL apply "<path_to_mod.xml>" --work "$REPO\work\<ModName>"
 ```
 - `apply` runs the audit itself, backs up the original, writes byte-preservingly (BOM, CRLF, untouched tags) and sets `<STATUS>50</STATUS>` («На проверке», NEVER `99`). It verifies the written XML before replacing the file.
 - Fix every blocker: `missing`, `glyph_err`, `cp1251`, `space_err`, `tag_err`, `unreviewed_80`. `vy_err` («вы») and `ya_err` (gender) are heuristic warnings — do NOT spawn separate fix-workers for them; spot-fix only real issues in one pass.
