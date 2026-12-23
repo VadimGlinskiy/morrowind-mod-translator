@@ -100,6 +100,15 @@ A/B-тест в двух отдельных пустых сессиях на **`
 - **Экономия `prepare`:** `Auto-1C` — 353 записи, дубли — 2, `STATUS=80/98` — 4. Сумма `23` микро-глоссариев — `99 222` Б против `866 548` Б полного глоссария (**-89%**).
 - **Качество и безопасность:** `3 912` переведенных строк в `STATUS=50`, `0` ошибок `audit` (`missing`, `glyph`, `cp1251`, `space`, `tag`, `unreviewed_80`), вручную исправлено `12` «вы»→«ты» и `19` гендерных форм ГГ; `BOM`, `CRLF`, `0` мутаций служебных полей.
 
+## Другие игры
+
+- **TES III: Morrowind** (этот репозиторий)
+- [TES IV: Oblivion](https://github.com/VadimGlinskiy/oblivion-mod-translator)
+- [TES V: Skyrim](https://github.com/VadimGlinskiy/skyrim-mod-translator)
+- [Fallout 3](https://github.com/VadimGlinskiy/follaut3-mod-translator)
+- [Fallout: New Vegas](https://github.com/VadimGlinskiy/vegas-mod-translator)
+- [Fallout 4](https://github.com/VadimGlinskiy/fallout4-mod-translator)
+
 ## Лицензия
 
 [Apache 2.0](LICENSE)
