@@ -152,7 +152,7 @@ def _compact_meta(comm: str, header_quest: str = '') -> str:
     """Compress COMMENTAIRE to `Name | F | Race | Anger` (FormID and Quest dropped)."""
     d = _parse_comm(comm)
     bits = []
-    npcs = [_clean_comm_value(x) for x in d.get('NPC', [])]
+    npcs = [_clean_comm_value(x) for x in (d.get('NPC', []) or d.get('Speaker', []))]
     npcs = [x for x in npcs if x]
     if len(npcs) == 1:
         bits.append(npcs[0])
@@ -165,6 +165,12 @@ def _compact_meta(comm: str, header_quest: str = '') -> str:
     race = (d.get('Race') or [''])[0]
     if race:
         bits.append(race)
+    cls = (d.get('Class') or [''])[0]
+    if cls:
+        bits.append(cls)
+    fac = (d.get('Faction') or [''])[0]
+    if fac:
+        bits.append(fac)
     emo = (d.get('EmotionType') or [''])[0]
     if emo:
         bits.append(emo)
