@@ -56,7 +56,7 @@ python $TOOL slice-all --work "D:\Projects\morrowind-mod-translator\work\<ModNam
 python $TOOL apply "<path_to_mod.xml>" --work "D:\Projects\morrowind-mod-translator\work\<ModName>"
 ```
 - `apply` runs the audit itself, backs up the original, writes byte-preservingly (BOM, CRLF, untouched tags) and sets `<STATUS>50</STATUS>` («На проверке», NEVER `99`). It verifies the written XML before replacing the file.
-- Fix every blocker: `missing`, `glyph_err`, `cp1251`, `space_err`, `tag_err`, `unreviewed_80`. The `vy_err` («вы») and `ya_err` (gender) heuristics are warnings and must still be reviewed manually.
+- Fix every blocker: `missing`, `glyph_err`, `cp1251`, `space_err`, `tag_err`, `unreviewed_80`. `vy_err` («вы») and `ya_err` (gender) are heuristic warnings — do NOT spawn separate fix-workers for them; spot-fix only real issues in one pass.
 
 ## 3. Session Discipline
 - Chain `build-glossary; slice-all` in one command.
