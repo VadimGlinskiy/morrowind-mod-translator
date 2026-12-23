@@ -19,6 +19,8 @@ Use `$REPO\eet_tool.py` for ALL mechanical steps: XML validation, BDD matching, 
 ## 2. Standard Pipeline
 
 ```powershell
+# Use the folder next to this SKILL.md if cloned into the skills dir, otherwise your clone path:
+$REPO = "D:\Projects\morrowind-mod-translator"
 $TOOL = "$REPO\eet_tool.py"
 ```
 
