@@ -385,5 +385,52 @@ class ParallelWorkerLeaseTests(unittest.TestCase):
             self.assertEqual(pl3["targets"]["1"], pl2["targets"]["1"])
 
 
+class MorrowindScriptMaskingAndCp1251Tests(unittest.TestCase):
+    def test_morrowind_sctx_masks_script_code_and_restores_verbatim(self) -> None:
+        from translator.transport import protect_morrowind_script, restore_text
+        sctx = (
+            "Begin TR_TestScript\r\n"
+            "short state\r\n"
+            "if ( state == 0 )\r\n"
+            '  MessageBox "Return to Ald Balaal?" "Yes" "No" ; keep comment\r\n'
+            '  Player->Say "TR\\Vo\\test.mp3" "Welcome, traveler!"\r\n'
+            '  choice "Join House Telvanni" 1 "Nevermind" 2\r\n'
+            "endif\r\n"
+            "End\r\n"
+        )
+        masked, markers = protect_morrowind_script(sctx)
+        # Code, sound filename, and comment must be hidden behind [[C#]] markers
+        self.assertNotIn("Begin TR_TestScript", masked)
+        self.assertNotIn("TR\\Vo\\test.mp3", masked)
+        self.assertNotIn("keep comment", masked)
+        self.assertIn("Return to Ald Balaal?", masked)
+        self.assertIn("Welcome, traveler!", masked)
+        self.assertIn("Join House Telvanni", masked)
+
+        ru_masked = (
+            masked
+            .replace("Return to Ald Balaal?", "Вернуться в Альд Балаал?")
+            .replace("Yes", "Да")
+            .replace("No", "Нет")
+            .replace("Welcome, traveler!", "Добро пожаловать, путник!")
+            .replace("Join House Telvanni", "Вступить в Дом Телванни")
+            .replace("Nevermind", "Неважно")
+        )
+        restored, errs = restore_text(ru_masked, markers, original_text=sctx)
+        self.assertEqual(errs, [])
+        assert restored is not None
+        self.assertIn("Begin TR_TestScript\r\n", restored)
+        self.assertIn('MessageBox "Вернуться в Альд Балаал?" "Да" "Нет" ; keep comment\r\n', restored)
+        self.assertIn('Player->Say "TR\\Vo\\test.mp3" "Добро пожаловать, путник!"\r\n', restored)
+        self.assertIn('choice "Вступить в Дом Телванни" 1 "Неважно" 2\r\n', restored)
+
+    def test_cp1251_error_reports_exact_offending_character(self) -> None:
+        import xml.etree.ElementTree as ET
+        import eet_tool
+        esp = ET.fromstring("<ESP><GRUP>INFO</GRUP><CHAMP>NAME</CHAMP><EDID>D1</EDID><ORIGINAL>Hello K'Vatre.</ORIGINAL></ESP>")
+        errs, _ = eet_tool._validate_record_translation(esp, "Привет, К'Ваτρε.")
+        self.assertTrue(any(e.startswith("cp1251_encoding:") and "U+03C4" in e for e in errs), errs)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -22,6 +22,7 @@ from translator.transport import (
     detect_transport_corruption,
     loads_strict_json,
     normalize_prose_outside_markers,
+    protect_morrowind_script,
     protect_text,
     restore_text,
 )
@@ -1178,11 +1179,14 @@ def _issue_next_task(
             sk = str(pos)
             esp = esps[idx]
             orig = esp.findtext('ORIGINAL') or ''
-            masked, markers = protect_text(orig)
-            t_map[sk] = masked
-            h_parts.append(orig)
             grup = esp.findtext('GRUP') or ''
             champ = esp.findtext('CHAMP') or ''
+            if grup == 'SCPT' and champ == 'SCTX':
+                masked, markers = protect_morrowind_script(orig)
+            else:
+                masked, markers = protect_text(orig)
+            t_map[sk] = masked
+            h_parts.append(orig)
             edid = esp.findtext('EDID') or ''
             comm = tool._compact_meta(tool.strip_noisy_comm(esp.findtext('COMMENTAIRE') or ''))
 

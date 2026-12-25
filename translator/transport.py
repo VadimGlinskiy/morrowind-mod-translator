@@ -59,9 +59,92 @@ def protect_text(text: str) -> tuple[str, list[dict[str, str]]]:
     return masked, markers
 
 
+_MW_SCRIPT_CMD_RE = re.compile(
+    r'^(?P<prefix>\s*(?:(?:"[^"]*"|[A-Za-z0-9_.\-]+)\s*->\s*)?)(?P<cmd>MessageBox|Say|Choice)(?P<sep>\s+|,\s*)',
+    re.IGNORECASE,
+)
+
+
+def _find_uncommented_quoted_spans(line: str, start_offset: int) -> list[tuple[int, int]]:
+    """Return list of (inner_start, inner_end) for each quoted literal before any `;` comment."""
+    spans: list[tuple[int, int]] = []
+    i = start_offset
+    n = len(line)
+    while i < n:
+        ch = line[i]
+        if ch == ';':
+            break
+        if ch == '"':
+            j = i + 1
+            while j < n and line[j] != '"':
+                j += 1
+            if j < n and line[j] == '"':
+                spans.append((i + 1, j))
+                i = j + 1
+                continue
+            break
+        i += 1
+    return spans
+
+
+def protect_morrowind_script(text: str) -> tuple[str, list[dict[str, str]]]:
+    """Mask all Morrowind SCPT.SCTX code into [[C#]] markers, exposing only MessageBox/Say/Choice strings.
+
+    Preserves quotes, audio filenames in Say, comments, and all script code verbatim.
+    Falls back to standard protect_text(text) if no translatable MessageBox/Say/Choice strings are found.
+    """
+    translatable_spans: list[tuple[int, int]] = []
+    pos = 0
+    for line in text.splitlines(keepends=True):
+        m = _MW_SCRIPT_CMD_RE.match(line)
+        if m:
+            cmd = m.group('cmd').lower()
+            spans = _find_uncommented_quoted_spans(line, m.end())
+            if cmd in ('messagebox', 'choice'):
+                for s, e in spans:
+                    if e > s:
+                        translatable_spans.append((pos + s, pos + e))
+            elif cmd == 'say' and len(spans) >= 2:
+                s, e = spans[1]
+                if e > s:
+                    translatable_spans.append((pos + s, pos + e))
+        pos += len(line)
+
+    if not translatable_spans:
+        return protect_text(text)
+
+    left, right = _choose_delimiter(text)
+    markers: list[dict[str, str]] = []
+    out_parts: list[str] = []
+    cursor = 0
+
+    def _add_code_marker(raw_code: str) -> str:
+        token = f'{left}C{len(markers)}{right}'
+        markers.append({'token': token, 'kind': 'C', 'original': raw_code})
+        return token
+
+    def _replace_inner(match: re.Match[str]) -> str:
+        raw = match.group(0)
+        kind = 'T' if match.group('tag') is not None else 'P'
+        token = f'{left}{kind}{len(markers)}{right}'
+        markers.append({'token': token, 'kind': kind, 'original': raw})
+        return token
+
+    for s, e in translatable_spans:
+        if s > cursor:
+            out_parts.append(_add_code_marker(text[cursor:s]))
+        inner = text[s:e]
+        out_parts.append(_PROTECTED_PATTERNS.sub(_replace_inner, inner))
+        cursor = e
+    if cursor < len(text):
+        out_parts.append(_add_code_marker(text[cursor:]))
+
+    return ''.join(out_parts), markers
+
+
 _ANY_MARKER_RE = re.compile(
-    r'(?:\[\[|\{\{|<<|\[@|\[#)[TP]\d+(?:\]\]|\}\}|>>|@\]|#\])'
-    r'|\[\[M\d+:[TP]\d+:M\d+\]\]'
+    r'(?:\[\[|\{\{|<<|\[@|\[#)[TPC]\d+(?:\]\]|\}\}|>>|@\]|#\])'
+    r'|\[\[M\d+:[TPC]\d+:M\d+\]\]'
 )
 
 
