@@ -132,10 +132,6 @@ A/B-тест в двух пустых сессиях на **`Rise of House Telva
 
 </details>
 
----
-
-[Oblivion](https://github.com/VadimGlinskiy/oblivion-mod-translator) · [Skyrim](https://github.com/VadimGlinskiy/skyrim-mod-translator) · [Fallout 3](https://github.com/VadimGlinskiy/fallout3-mod-translator) · [Fallout: New Vegas](https://github.com/VadimGlinskiy/vegas-mod-translator) · [Fallout 4](https://github.com/VadimGlinskiy/fallout4-mod-translator) · [Apache 2.0](LICENSE)
-
 ## Обновление перевода при выходе новой версии мода
 
 Если у мода вышла новая версия `Mod_v2.xml`, а старый перевод хранится в `work\v1`, **не возобновляйте** старую папку — используйте отдельные команды обновления. Старая папка `work\v1` и оба исходных XML остаются неизменными; отдельная установка QA не требуется.
@@ -160,3 +156,7 @@ python eet_tool.py apply "Mod_v2.xml" --work "work\v2" --output "Mod_v2_ru.xml"
 Пример запроса агенту:
 
 > Обнови перевод для `Mod_v2.xml` из старой папки `work\v1` в новую `work\v2`: сначала запусти `update-preview`, покажи счётчики, затем выполни `update` и допереведи только оставшиеся строки.
+
+---
+
+[Oblivion](https://github.com/VadimGlinskiy/oblivion-mod-translator) · [Skyrim](https://github.com/VadimGlinskiy/skyrim-mod-translator) · [Fallout 3](https://github.com/VadimGlinskiy/fallout3-mod-translator) · [Fallout: New Vegas](https://github.com/VadimGlinskiy/vegas-mod-translator) · [Fallout 4](https://github.com/VadimGlinskiy/fallout4-mod-translator) · [Apache 2.0](LICENSE)
